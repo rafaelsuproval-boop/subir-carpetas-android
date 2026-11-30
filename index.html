@@ -1,30 +1,85 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Subir Carpeta - Estilo Android</title>
-<link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mis archivos</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="app-container">
-<header class="app-header"><div class="header-title">Archivos</div></header>
-<main class="app-content">
-<div class="upload-card">
-<div class="icon-folder">&#128193;</div>
-<h2>Seleccionar Carpeta</h2>
-<p class="subtitle">Elige una carpeta de tu dispositivo</p>
-<input type="file" id="folderInput" webkitdirectory directory multiple hidden>
-<button id="selectBtn" class="btn-primary">Abrir Carpeta</button>
-<div id="fileList" class="file-list"><p class="placeholder-text">No hay archivos seleccionados</p></div>
+  <header class="app-header">Mis archivos</header>
+
+  <main class="app-content">
+
+    <section id="homeView" class="view active">
+      <div class="upload-card">
+        <div class="icon-folder">📁</div>
+        <h2>Seleccionar carpeta</h2>
+        <p class="subtitle">Elige una carpeta de tu dispositivo</p>
+
+        <input type="file" id="folderInput"
+          webkitdirectory directory multiple hidden>
+
+        <button id="selectBtn" class="btn-primary">
+          Abrir carpeta
+        </button>
+
+        <div id="fileList" class="file-list">
+          <p class="placeholder-text">No hay archivos seleccionados</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="explorerView" class="view">
+      <h2>Mi biblioteca</h2>
+
+      <div class="category-tabs">
+        <button class="category-btn active" data-category="photos">📷 Fotos</button>
+        <button class="category-btn" data-category="videos">🎬 Vídeos</button>
+        <button class="category-btn" data-category="documents">📄 Documentos</button>
+      </div>
+
+      <p id="explorerStatus" class="status-text">
+        Selecciona una categoría.
+      </p>
+
+      <div id="explorerGrid" class="explorer-grid"></div>
+
+      <button id="loadMoreBtn" class="btn-primary hidden">
+        Cargar más
+      </button>
+    </section>
+
+    <section id="settingsView" class="view">
+      <h2>Ajustes</h2>
+      <p>Biblioteca conectada a Cloudinary.</p>
+    </section>
+
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-view="homeView">
+      <span>🏠</span>Inicio
+    </button>
+    <button class="nav-item" data-view="explorerView">
+      <span>📂</span>Archivos
+    </button>
+    <button class="nav-item" data-view="settingsView">
+      <span>⚙️</span>Ajustes
+    </button>
+  </nav>
 </div>
-</main>
-<nav class="bottom-nav">
-<div class="nav-item active"><span class="nav-icon">&#127968;</span><span class="nav-label">Inicio</span></div>
-<div class="nav-item"><span class="nav-icon">&#128194;</span><span class="nav-label">Archivos</span></div>
-<div class="nav-item"><span class="nav-icon">&#9881;</span><span class="nav-label">Ajustes</span></div>
-</nav>
+
+<div id="previewModal" class="modal hidden">
+  <div class="modal-content">
+    <button id="closePreview" class="close-modal">✕</button>
+    <div id="previewContent"></div>
+    <a id="downloadFile" class="btn-primary download-btn"
+      href="#" target="_blank" rel="noopener">Abrir / Descargar</a>
+  </div>
 </div>
+
 <script src="script.js"></script>
 </body>
 </html>

@@ -1,130 +1,212 @@
-// ============================================================
-// CONFIGURACIÓN DE CLOUDINARY
-// Cambia estos dos valores por los tuyos
-// ============================================================
-// CONFIGURACIÓN DE CLOUDINARY
 const CLOUD_NAME = "gpz0va14";
 const UPLOAD_PRESET = "ml_default";
-// ============================================================
 
-document.addEventListener('DOMContentLoaded', () => {
-    const folderInput = document.getElementById('folderInput');
-    const selectBtn = document.getElementById('selectBtn');
-    const fileListDiv = document.getElementById('fileList');
+// CAMBIAR por la URL del backend de Render después de publicarlo.
+const API_BASE_URL = "https://TU-WEB-SERVICE.onrender.com";
 
-    // Al pulsar el botón, abrimos el selector de carpeta
-    selectBtn.addEventListener('click', () => folderInput.click());
+const folderInput = document.getElementById("folderInput");
+const fileList = document.getElementById("fileList");
+const explorerGrid = document.getElementById("explorerGrid");
+const explorerStatus = document.getElementById("explorerStatus");
+const loadMoreBtn = document.getElementById("loadMoreBtn");
 
-    // Cuando el usuario selecciona una carpeta
-    folderInput.addEventListener('change', async (event) => {
-        const files = event.target.files;
+let currentCategory = "photos";
+let cursors = {};
+let loading = false;
+let loadedCategory = null;
 
-        if (files.length === 0) {
-            fileListDiv.innerHTML = '<p class="placeholder-text">No hay archivos seleccionados</p>';
-            return;
-        }
+document.querySelectorAll(".nav-item").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
 
-        // Vaciamos la lista
-        fileListDiv.innerHTML = '';
+    button.classList.add("active");
+    document.getElementById(button.dataset.view).classList.add("active");
 
-        const fileArray = Array.from(files);
-
-        // Cabecera con el total
-        const header = document.createElement('div');
-        header.style.cssText = 'margin-bottom:10px;font-weight:bold;font-size:13px;color:#333;';
-        header.textContent = `Subiendo ${fileArray.length} archivos...`;
-        fileListDiv.appendChild(header);
-
-        // Contadores
-        let subidosOK = 0;
-        let fallidos = 0;
-
-        // Subimos los archivos de uno en uno (para no saturar)
-        for (let i = 0; i < fileArray.length; i++) {
-            const file = fileArray[i];
-
-            // Creamos la fila visual para este archivo
-            const fila = document.createElement('div');
-            fila.className = 'file-item';
-
-            const nombreSpan = document.createElement('span');
-            nombreSpan.textContent = file.webkitRelativePath || file.name;
-            nombreSpan.style.overflow = 'hidden';
-            nombreSpan.style.textOverflow = 'ellipsis';
-            nombreSpan.style.whiteSpace = 'nowrap';
-            nombreSpan.style.maxWidth = '65%';
-
-            const estadoSpan = document.createElement('span');
-            estadoSpan.className = 'file-size';
-            estadoSpan.textContent = '⏳ subiendo...';
-
-            fila.appendChild(nombreSpan);
-            fila.appendChild(estadoSpan);
-            fileListDiv.appendChild(fila);
-
-            // Auto-scroll al último archivo
-            fileListDiv.scrollTop = fileListDiv.scrollHeight;
-
-            // Subimos a Cloudinary
-            try {
-                const url = await subirACloudinary(file);
-                if (url) {
-                    estadoSpan.textContent = '✅';
-                    estadoSpan.style.color = 'green';
-
-                    // Hacemos que el nombre sea clicable para abrir el archivo
-                    nombreSpan.style.cursor = 'pointer';
-                    nombreSpan.style.textDecoration = 'underline';
-                    nombreSpan.style.color = '#6200ee';
-                    nombreSpan.title = 'Clic para abrir';
-                    nombreSpan.addEventListener('click', () => {
-                        window.open(url, '_blank');
-                    });
-
-                    subidosOK++;
-                } else {
-                    estadoSpan.textContent = '❌ error';
-                    estadoSpan.style.color = 'red';
-                    fallidos++;
-                }
-            } catch (err) {
-                console.error('Error subiendo:', file.name, err);
-                estadoSpan.textContent = '❌ error';
-                estadoSpan.style.color = 'red';
-                fallidos++;
-            }
-        }
-
-        // Mensaje final resumen
-        header.textContent = `Completado: ${subidosOK} subidos, ${fallidos} fallidos`;
-        header.style.color = fallidos === 0 ? 'green' : 'orange';
-    });
-
-    // ------------------------------------------------------------
-    // Función que sube UN archivo a Cloudinary y devuelve su URL
-    // ------------------------------------------------------------
-    async function subirACloudinary(file) {
-        const formData = new FormData();
-        formData.append('file', file);
-        formData.append('upload_preset', UPLOAD_PRESET);
-
-        // Usamos 'auto' para aceptar imágenes, vídeos, PDFs y archivos raw (cualquier cosa)
-        const endpoint = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/auto/upload`;
-
-        const respuesta = await fetch(endpoint, {
-            method: 'POST',
-            body: formData
-        });
-
-        if (!respuesta.ok) {
-            const errorTexto = await respuesta.text();
-            console.error('Cloudinary respondió con error:', errorTexto);
-            return null;
-        }
-
-        const data = await respuesta.json();
-
-        // Devolvemos el enlace seguro (HTTPS)
-        return data.secure_url || null;
+    if (button.dataset.view === "explorerView" && loadedCategory !== currentCategory) {
+      loadExplorer(currentCategory, true);
     }
+  });
 });
+
+document.getElementById("selectBtn").addEventListener("click", () => {
+  folderInput.click();
+});
+
+folderInput.addEventListener("change", async () => {
+  const files = Array.from(folderInput.files);
+  fileList.innerHTML = "";
+
+  for (const file of files) {
+    const item = document.createElement("div");
+    item.className = "file-item";
+    item.textContent = "⏳ " + file.name;
+    fileList.appendChild(item);
+
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      form.append("upload_preset", UPLOAD_PRESET);
+
+      const response = await fetch(
+        `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/auto/upload`,
+        { method: "POST", body: form }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error?.message || "Error de subida");
+      }
+
+      item.textContent = "✅ " + file.name;
+    } catch (error) {
+      item.textContent = "❌ " + file.name + ": " + error.message;
+    }
+  }
+
+  const done = document.createElement("p");
+  done.className = "placeholder-text";
+  done.textContent = "Proceso de subida terminado.";
+  fileList.appendChild(done);
+  folderInput.value = "";
+});
+
+document.querySelectorAll(".category-btn").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".category-btn").forEach(b => b.classList.remove("active"));
+    button.classList.add("active");
+    loadExplorer(button.dataset.category, true);
+  });
+});
+
+async function loadExplorer(category, reset = false) {
+  if (loading) return;
+
+  loading = true;
+  currentCategory = category;
+  loadedCategory = category;
+
+  if (reset) {
+    cursors[category] = null;
+    explorerGrid.innerHTML = "";
+    explorerStatus.textContent = "Cargando archivos...";
+  }
+
+  loadMoreBtn.classList.add("hidden");
+
+  try {
+    const params = new URLSearchParams({ category, limit: "50" });
+    if (cursors[category]) params.set("cursor", cursors[category]);
+
+    const response = await fetch(
+      `${API_BASE_URL}/api/resources?${params.toString()}`
+    );
+
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Error del servidor");
+
+    const resources = data.resources || [];
+
+    resources.forEach(createResourceCard);
+
+    explorerStatus.textContent = resources.length
+      ? `${resources.length} archivos cargados.`
+      : "No hay archivos en esta categoría.";
+
+    cursors[category] = data.nextCursor || null;
+
+    if (cursors[category]) loadMoreBtn.classList.remove("hidden");
+  } catch (error) {
+    explorerStatus.textContent = "Error: " + error.message;
+  } finally {
+    loading = false;
+  }
+}
+
+loadMoreBtn.addEventListener("click", () => {
+  loadExplorer(currentCategory, false);
+});
+
+function createResourceCard(resource) {
+  const card = document.createElement("div");
+  card.className = "resource-card";
+
+  const isImage = resource.resource_type === "image" && resource.format !== "pdf";
+  const thumb = document.createElement(isImage ? "img" : "div");
+  thumb.className = "resource-thumb";
+
+  if (isImage) {
+    thumb.src = resource.secure_url;
+    thumb.alt = resource.filename || "Imagen";
+  } else {
+    thumb.textContent = resource.resource_type === "video"
+      ? "🎬"
+      : resource.format === "pdf" ? "📕" : "📄";
+  }
+
+  const info = document.createElement("div");
+  info.className = "resource-info";
+
+  const name = document.createElement("p");
+  name.className = "resource-name";
+  name.textContent = resource.filename || resource.public_id;
+
+  const size = document.createElement("p");
+  size.className = "resource-size";
+  size.textContent = formatSize(resource.bytes);
+
+  info.append(name, size);
+  card.append(thumb, info);
+  card.addEventListener("click", () => openPreview(resource));
+  explorerGrid.appendChild(card);
+}
+
+function openPreview(resource) {
+  const modal = document.getElementById("previewModal");
+  const content = document.getElementById("previewContent");
+  const download = document.getElementById("downloadFile");
+
+  content.replaceChildren();
+  download.href = resource.secure_url;
+
+  if (resource.resource_type === "image" && resource.format !== "pdf") {
+    const img = document.createElement("img");
+    img.src = resource.secure_url;
+    content.appendChild(img);
+  } else if (resource.resource_type === "video") {
+    const video = document.createElement("video");
+    video.src = resource.secure_url;
+    video.controls = true;
+    video.playsInline = true;
+    content.appendChild(video);
+  } else if (resource.format === "pdf") {
+    const frame = document.createElement("iframe");
+    frame.src = resource.secure_url;
+    frame.style.height = "60vh";
+    content.appendChild(frame);
+  } else {
+    const message = document.createElement("p");
+    message.textContent = "Abre o descarga este archivo con el botón inferior.";
+    content.appendChild(message);
+  }
+
+  modal.classList.remove("hidden");
+}
+
+document.getElementById("closePreview").addEventListener("click", () => {
+  document.getElementById("previewModal").classList.add("hidden");
+});
+
+document.getElementById("previewModal").addEventListener("click", event => {
+  if (event.target.id === "previewModal") {
+    event.currentTarget.classList.add("hidden");
+  }
+});
+
+function formatSize(bytes) {
+  if (!bytes) return "";
+  if (bytes < 1024) return bytes + " B";
+  if (bytes < 1048576) return (bytes / 1024).toFixed(1) + " KB";
+  return (bytes / 1048576).toFixed(1) + " MB";
+}
