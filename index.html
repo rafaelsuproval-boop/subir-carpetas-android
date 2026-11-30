@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Subir Carpeta - Estilo Android</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app-container">
+<header class="app-header"><div class="header-title">Archivos</div></header>
+<main class="app-content">
+<div class="upload-card">
+<div class="icon-folder">&#128193;</div>
+<h2>Seleccionar Carpeta</h2>
+<p class="subtitle">Elige una carpeta de tu dispositivo</p>
+<input type="file" id="folderInput" webkitdirectory directory multiple hidden>
+<button id="selectBtn" class="btn-primary">Abrir Carpeta</button>
+<div id="fileList" class="file-list"><p class="placeholder-text">No hay archivos seleccionados</p></div>
+</div>
+</main>
+<nav class="bottom-nav">
+<div class="nav-item active"><span class="nav-icon">&#127968;</span><span class="nav-label">Inicio</span></div>
+<div class="nav-item"><span class="nav-icon">&#128194;</span><span class="nav-label">Archivos</span></div>
+<div class="nav-item"><span class="nav-icon">&#9881;</span><span class="nav-label">Ajustes</span></div>
+</nav>
+</div>
+<script src="script.js"></script>
+</body>
+</html>
