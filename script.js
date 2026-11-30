@@ -2,8 +2,9 @@
 // CONFIGURACIÓN DE CLOUDINARY
 // Cambia estos dos valores por los tuyos
 // ============================================================
-const CLOUD_NAME = "TU_CLOUD_NAME";          // ← cámbialo
-const UPLOAD_PRESET = "TU_UPLOAD_PRESET";    // ← cámbialo
+// CONFIGURACIÓN DE CLOUDINARY
+const CLOUD_NAME = "gpz0va14";
+const UPLOAD_PRESET = "ml_default";
 // ============================================================
 
 document.addEventListener('DOMContentLoaded', () => {
