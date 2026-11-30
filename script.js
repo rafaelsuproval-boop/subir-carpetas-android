@@ -1,16 +1,8 @@
-```javascript
-// ==========================================
-// CONFIGURACIÓN
-// ==========================================
-
 const CLOUD_NAME = "gpz0va14";
 const UPLOAD_PRESET = "ml_default";
 
-const API_BASE_URL = "https://miexplorador-carpetas-android.onrender.com";
-
-// ==========================================
-// ELEMENTOS HTML
-// ==========================================
+// CAMBIAR por la URL del backend de Render después de publicarlo.
+const API_BASE_URL = "https://TU-WEB-SERVICE.onrender.com";
 
 const folderInput = document.getElementById("folderInput");
 const fileList = document.getElementById("fileList");
@@ -23,200 +15,198 @@ let cursors = {};
 let loading = false;
 let loadedCategory = null;
 
-
-// ==========================================
-// NAVEGACIÓN PRINCIPAL
-// ==========================================
-
 document.querySelectorAll(".nav-item").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
 
-  button.addEventListener("click", function(event) {
+    button.classList.add("active");
+    document.getElementById(button.dataset.view).classList.add("active");
 
-    event.preventDefault();
-
-    const target = this.dataset.view;
-
-    if (!target) return;
-
-    const selectedView = document.getElementById(target);
-
-    if (!selectedView) {
-      console.error("Pantalla no encontrada:", target);
-      return;
+    if (button.dataset.view === "explorerView" && loadedCategory !== currentCategory) {
+      loadExplorer(currentCategory, true);
     }
-
-    // Desactivar botones
-    document.querySelectorAll(".nav-item").forEach(item => {
-      item.classList.remove("active");
-    });
-
-    // Ocultar pantallas
-    document.querySelectorAll(".view").forEach(view => {
-      view.classList.remove("active");
-    });
-
-    // Activar botón y pantalla
-    this.classList.add("active");
-    selectedView.classList.add("active");
-
-    // Cargar biblioteca
-    if (target === "explorerView") {
-      if (loadedCategory !== currentCategory) {
-        loadExplorer(currentCategory, true);
-      }
-    }
-
   });
-
 });
 
+document.getElementById("selectBtn").addEventListener("click", () => {
+  folderInput.click();
+});
 
-// ==========================================
-// SELECCIONAR CARPETA
-// ==========================================
+folderInput.addEventListener("change", async () => {
+  const files = Array.from(folderInput.files);
+  fileList.innerHTML = "";
 
-const selectBtn = document.getElementById("selectBtn");
+  for (const file of files) {
+    const item = document.createElement("div");
+    item.className = "file-item";
+    item.textContent = "⏳ " + file.name;
+    fileList.appendChild(item);
 
-if (selectBtn && folderInput) {
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      form.append("upload_preset", UPLOAD_PRESET);
 
-  selectBtn.addEventListener("click", function(event) {
+      const response = await fetch(
+        `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/auto/upload`,
+        { method: "POST", body: form }
+      );
 
-    event.preventDefault();
+      const result = await response.json();
 
-    folderInput.click();
-
-  });
-
-}
-
-
-// ==========================================
-// SUBIR ARCHIVOS A CLOUDINARY
-// ==========================================
-
-if (folderInput) {
-
-  folderInput.addEventListener("change", async function() {
-
-    const files = Array.from(folderInput.files);
-
-    fileList.innerHTML = "";
-
-    if (!files.length) {
-      fileList.textContent = "No hay archivos seleccionados.";
-      return;
-    }
-
-    for (const file of files) {
-
-      const item = document.createElement("div");
-
-      item.className = "file-item";
-      item.textContent = "⏳ " + file.name;
-
-      fileList.appendChild(item);
-
-      try {
-
-        const form = new FormData();
-
-        form.append("file", file);
-        form.append("upload_preset", UPLOAD_PRESET);
-
-        const response = await fetch(
-          `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/auto/upload`,
-          {
-            method: "POST",
-            body: form
-          }
-        );
-
-        const result = await response.json();
-
-        if (!response.ok) {
-          throw new Error(
-            result.error?.message || "Error de subida"
-          );
-        }
-
-        item.textContent = "✅ " + file.name;
-
-      } catch (error) {
-
-        console.error(error);
-
-        item.textContent =
-          "❌ " + file.name + ": " + error.message;
-
+      if (!response.ok) {
+        throw new Error(result.error?.message || "Error de subida");
       }
 
+      item.textContent = "✅ " + file.name;
+    } catch (error) {
+      item.textContent = "❌ " + file.name + ": " + error.message;
     }
+  }
 
-    const done = document.createElement("p");
-
-    done.className = "placeholder-text";
-    done.textContent = "Proceso de subida terminado.";
-
-    fileList.appendChild(done);
-
-    folderInput.value = "";
-
-  });
-
-}
-
-
-// ==========================================
-// CAMBIAR ENTRE CATEGORÍAS
-// ==========================================
+  const done = document.createElement("p");
+  done.className = "placeholder-text";
+  done.textContent = "Proceso de subida terminado.";
+  fileList.appendChild(done);
+  folderInput.value = "";
+});
 
 document.querySelectorAll(".category-btn").forEach(button => {
-
-  button.addEventListener("click", function() {
-
-    document.querySelectorAll(".category-btn").forEach(item => {
-      item.classList.remove("active");
-    });
-
-    this.classList.add("active");
-
-    loadExplorer(this.dataset.category, true);
-
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".category-btn").forEach(b => b.classList.remove("active"));
+    button.classList.add("active");
+    loadExplorer(button.dataset.category, true);
   });
-
 });
 
-
-// ==========================================
-// CARGAR ARCHIVOS DEL BACKEND
-// ==========================================
-
 async function loadExplorer(category, reset = false) {
-
   if (loading) return;
 
   loading = true;
-
   currentCategory = category;
+  loadedCategory = category;
 
   if (reset) {
-
     cursors[category] = null;
-
     explorerGrid.innerHTML = "";
-
     explorerStatus.textContent = "Cargando archivos...";
-
   }
 
   loadMoreBtn.classList.add("hidden");
 
   try {
+    const params = new URLSearchParams({ category, limit: "50" });
+    if (cursors[category]) params.set("cursor", cursors[category]);
 
-    const params = new URLSearchParams({
-      category: category,
-      limit: "50"
-    });
+    const response = await fetch(
+      `${API_BASE_URL}/api/resources?${params.toString()}`
+    );
 
-    if (cursors[category]) {
-      params.set("cursor", cursors[category
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Error del servidor");
+
+    const resources = data.resources || [];
+
+    resources.forEach(createResourceCard);
+
+    explorerStatus.textContent = resources.length
+      ? `${resources.length} archivos cargados.`
+      : "No hay archivos en esta categoría.";
+
+    cursors[category] = data.nextCursor || null;
+
+    if (cursors[category]) loadMoreBtn.classList.remove("hidden");
+  } catch (error) {
+    explorerStatus.textContent = "Error: " + error.message;
+  } finally {
+    loading = false;
+  }
+}
+
+loadMoreBtn.addEventListener("click", () => {
+  loadExplorer(currentCategory, false);
+});
+
+function createResourceCard(resource) {
+  const card = document.createElement("div");
+  card.className = "resource-card";
+
+  const isImage = resource.resource_type === "image" && resource.format !== "pdf";
+  const thumb = document.createElement(isImage ? "img" : "div");
+  thumb.className = "resource-thumb";
+
+  if (isImage) {
+    thumb.src = resource.secure_url;
+    thumb.alt = resource.filename || "Imagen";
+  } else {
+    thumb.textContent = resource.resource_type === "video"
+      ? "🎬"
+      : resource.format === "pdf" ? "📕" : "📄";
+  }
+
+  const info = document.createElement("div");
+  info.className = "resource-info";
+
+  const name = document.createElement("p");
+  name.className = "resource-name";
+  name.textContent = resource.filename || resource.public_id;
+
+  const size = document.createElement("p");
+  size.className = "resource-size";
+  size.textContent = formatSize(resource.bytes);
+
+  info.append(name, size);
+  card.append(thumb, info);
+  card.addEventListener("click", () => openPreview(resource));
+  explorerGrid.appendChild(card);
+}
+
+function openPreview(resource) {
+  const modal = document.getElementById("previewModal");
+  const content = document.getElementById("previewContent");
+  const download = document.getElementById("downloadFile");
+
+  content.replaceChildren();
+  download.href = resource.secure_url;
+
+  if (resource.resource_type === "image" && resource.format !== "pdf") {
+    const img = document.createElement("img");
+    img.src = resource.secure_url;
+    content.appendChild(img);
+  } else if (resource.resource_type === "video") {
+    const video = document.createElement("video");
+    video.src = resource.secure_url;
+    video.controls = true;
+    video.playsInline = true;
+    content.appendChild(video);
+  } else if (resource.format === "pdf") {
+    const frame = document.createElement("iframe");
+    frame.src = resource.secure_url;
+    frame.style.height = "60vh";
+    content.appendChild(frame);
+  } else {
+    const message = document.createElement("p");
+    message.textContent = "Abre o descarga este archivo con el botón inferior.";
+    content.appendChild(message);
+  }
+
+  modal.classList.remove("hidden");
+}
+
+document.getElementById("closePreview").addEventListener("click", () => {
+  document.getElementById("previewModal").classList.add("hidden");
+});
+
+document.getElementById("previewModal").addEventListener("click", event => {
+  if (event.target.id === "previewModal") {
+    event.currentTarget.classList.add("hidden");
+  }
+});
+
+function formatSize(bytes) {
+  if (!bytes) return "";
+  if (bytes < 1024) return bytes + " B";
+  if (bytes < 1048576) return (bytes / 1024).toFixed(1) + " KB";
+  return (bytes / 1048576).toFixed(1) + " MB";
+}
