@@ -2,7 +2,7 @@ const CLOUD_NAME = "gpz0va14";
 const UPLOAD_PRESET = "ml_default";
 
 // CAMBIAR por la URL del backend de Render después de publicarlo.
-const API_BASE_URL = "https://TU-WEB-SERVICE.onrender.com";
+const API_BASE_URL = "https://miexplorador-carpetas-android.onrender.com";
 
 const folderInput = document.getElementById("folderInput");
 const fileList = document.getElementById("fileList");
