@@ -162,6 +162,8 @@ function createResourceCard(resource) {
   explorerGrid.appendChild(card);
 }
 
+?variant="standard" id="62841" title="Función openPreview corregida"}
+```javascript
 function openPreview(resource) {
   const modal = document.getElementById("previewModal");
   const content = document.getElementById("previewContent");
@@ -169,27 +171,37 @@ function openPreview(resource) {
 
   content.replaceChildren();
   download.href = resource.secure_url;
+  download.removeAttribute("download");
 
   if (resource.resource_type === "image" && resource.format !== "pdf") {
     const img = document.createElement("img");
     img.src = resource.secure_url;
+    img.alt = resource.filename || "Imagen";
     content.appendChild(img);
+
+    modal.classList.remove("hidden");
+
   } else if (resource.resource_type === "video") {
     const video = document.createElement("video");
     video.src = resource.secure_url;
     video.controls = true;
     video.playsInline = true;
     content.appendChild(video);
+
+    modal.classList.remove("hidden");
+
   } else if (resource.format === "pdf") {
-    const frame = document.createElement("iframe");
-    frame.src = resource.secure_url;
-    frame.style.height = "60vh";
-    content.appendChild(frame);
+    window.open(resource.secure_url, "_blank", "noopener");
+
   } else {
     const message = document.createElement("p");
     message.textContent = "Abre o descarga este archivo con el botón inferior.";
     content.appendChild(message);
+
+    modal.classList.remove("hidden");
   }
+}
+```
 
   modal.classList.remove("hidden");
 }
