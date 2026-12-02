@@ -1,9 +1,10 @@
+
 ```javascript
 const CLOUD_NAME = "gpz0va14";
 const UPLOAD_PRESET = "ml_default";
 
-// Backend de Render
-const API_BASE_URL = "https://miexplorador-carpetas-android.onrender.com";
+const API_BASE_URL =
+  "https://miexplorador-carpetas-android.onrender.com";
 
 const folderInput = document.getElementById("folderInput");
 const fileList = document.getElementById("fileList");
@@ -22,6 +23,7 @@ let loadedCategory = null;
 // =====================================
 
 document.querySelectorAll(".nav-item").forEach(button => {
+
   button.addEventListener("click", () => {
 
     document.querySelectorAll(".nav-item").forEach(b =>
@@ -43,7 +45,9 @@ document.querySelectorAll(".nav-item").forEach(button => {
     ) {
       loadExplorer(currentCategory, true);
     }
+
   });
+
 });
 
 
@@ -106,6 +110,7 @@ folderInput.addEventListener("change", async () => {
         "❌ " + file.name + ": " + error.message;
 
     }
+
   }
 
   const done = document.createElement("p");
@@ -116,6 +121,7 @@ folderInput.addEventListener("change", async () => {
   fileList.appendChild(done);
 
   folderInput.value = "";
+
 });
 
 
@@ -134,7 +140,9 @@ document.querySelectorAll(".category-btn").forEach(button => {
     button.classList.add("active");
 
     loadExplorer(button.dataset.category, true);
+
   });
+
 });
 
 
@@ -158,6 +166,7 @@ async function loadExplorer(category, reset = false) {
     explorerGrid.innerHTML = "";
 
     explorerStatus.textContent = "Cargando archivos...";
+
   }
 
   loadMoreBtn.classList.add("hidden");
@@ -205,16 +214,20 @@ async function loadExplorer(category, reset = false) {
   } finally {
 
     loading = false;
+
   }
+
 }
 
 
 // =====================================
-// CARGAR MÁS
+// CARGAR MÁS ARCHIVOS
 // =====================================
 
 loadMoreBtn.addEventListener("click", () => {
+
   loadExplorer(currentCategory, false);
+
 });
 
 
@@ -228,15 +241,22 @@ function createResourceCard(resource) {
 
   card.className = "resource-card";
 
+  const filename = (
+    resource.filename ||
+    resource.public_id ||
+    ""
+  ).toLowerCase();
+
+  const isHTML =
+    resource.is_html === true ||
+    resource.format === "html" ||
+    resource.format === "htm" ||
+    filename.endsWith(".html") ||
+    filename.endsWith(".htm");
+
   const isImage =
     resource.resource_type === "image" &&
     resource.format !== "pdf";
-
-  const isHTML =
-    resource.format === "html" ||
-    resource.format === "htm" ||
-    (resource.filename || "").toLowerCase().endsWith(".html") ||
-    (resource.filename || "").toLowerCase().endsWith(".htm");
 
   const thumb = document.createElement(
     isImage ? "img" : "div"
@@ -244,23 +264,27 @@ function createResourceCard(resource) {
 
   thumb.className = "resource-thumb";
 
-  if (isImage) {
+  if (isHTML) {
+
+    thumb.textContent = "🌐";
+
+  } else if (isImage) {
 
     thumb.src = resource.secure_url;
     thumb.alt = resource.filename || "Imagen";
 
-  } else if (isHTML) {
+  } else if (resource.resource_type === "video") {
 
-    thumb.textContent = "🌐";
+    thumb.textContent = "🎬";
+
+  } else if (resource.format === "pdf") {
+
+    thumb.textContent = "📕";
 
   } else {
 
-    thumb.textContent =
-      resource.resource_type === "video"
-        ? "🎬"
-        : resource.format === "pdf"
-          ? "📕"
-          : "📄";
+    thumb.textContent = "📄";
+
   }
 
   const info = document.createElement("div");
@@ -270,14 +294,12 @@ function createResourceCard(resource) {
   const name = document.createElement("p");
 
   name.className = "resource-name";
-
   name.textContent =
     resource.filename || resource.public_id;
 
   const size = document.createElement("p");
 
   size.className = "resource-size";
-
   size.textContent = formatSize(resource.bytes);
 
   info.append(name, size);
@@ -289,11 +311,12 @@ function createResourceCard(resource) {
   });
 
   explorerGrid.appendChild(card);
+
 }
 
 
 // =====================================
-// PREVISUALIZAR Y ABRIR ARCHIVOS
+// PREVISUALIZACIÓN DE ARCHIVOS
 // =====================================
 
 function openPreview(resource) {
@@ -306,9 +329,13 @@ function openPreview(resource) {
 
   content.replaceChildren();
 
-  const url = resource.secure_url;
+  const url =
+    resource.preview_url || resource.secure_url;
 
   download.href = url;
+
+  download.target = "_blank";
+  download.rel = "noopener";
 
   const filename = (
     resource.filename ||
@@ -317,27 +344,28 @@ function openPreview(resource) {
   ).toLowerCase();
 
   const isHTML =
+    resource.is_html === true ||
     resource.format === "html" ||
     resource.format === "htm" ||
     filename.endsWith(".html") ||
     filename.endsWith(".htm");
 
 
-  // -------------------------------------
+  // =====================================
   // ARCHIVOS HTML
-  // -------------------------------------
+  // =====================================
 
   if (isHTML) {
 
-    const message = document.createElement("div");
+    const container = document.createElement("div");
 
-    message.style.textAlign = "center";
-    message.style.padding = "20px";
+    container.style.textAlign = "center";
+    container.style.padding = "20px";
 
     const icon = document.createElement("div");
 
     icon.textContent = "🌐";
-    icon.style.fontSize = "55px";
+    icon.style.fontSize = "60px";
 
     const title = document.createElement("h3");
 
@@ -346,12 +374,12 @@ function openPreview(resource) {
     const description = document.createElement("p");
 
     description.textContent =
-      "Este archivo se puede abrir como una página web.";
+      "Abre este archivo como una página web.";
 
     const openButton = document.createElement("button");
 
     openButton.className = "btn-primary";
-    openButton.textContent = "Abrir página web";
+    openButton.textContent = "🌐 Abrir página web";
 
     openButton.addEventListener("click", () => {
 
@@ -362,23 +390,30 @@ function openPreview(resource) {
       );
 
       if (!newWindow) {
+
         alert(
-          "El navegador ha bloqueado la ventana. Permite las ventanas emergentes para abrir el HTML."
+          "El navegador ha bloqueado la ventana emergente. Permite las ventanas emergentes para abrir la página."
         );
+
       }
 
     });
 
-    message.append(icon, title, description, openButton);
+    container.append(
+      icon,
+      title,
+      description,
+      openButton
+    );
 
-    content.appendChild(message);
+    content.appendChild(container);
 
     download.textContent = "Abrir / Descargar";
 
 
-  // -------------------------------------
+  // =====================================
   // IMÁGENES
-  // -------------------------------------
+  // =====================================
 
   } else if (
     resource.resource_type === "image" &&
@@ -390,14 +425,16 @@ function openPreview(resource) {
     img.src = url;
     img.alt = filename;
 
+    img.style.maxWidth = "100%";
+
     content.appendChild(img);
 
     download.textContent = "Abrir / Descargar";
 
 
-  // -------------------------------------
+  // =====================================
   // VÍDEOS
-  // -------------------------------------
+  // =====================================
 
   } else if (resource.resource_type === "video") {
 
@@ -407,20 +444,23 @@ function openPreview(resource) {
     video.controls = true;
     video.playsInline = true;
 
+    video.style.width = "100%";
+
     content.appendChild(video);
 
     download.textContent = "Abrir / Descargar";
 
 
-  // -------------------------------------
+  // =====================================
   // PDF
-  // -------------------------------------
+  // =====================================
 
   } else if (resource.format === "pdf") {
 
     const frame = document.createElement("iframe");
 
     frame.src = url;
+
     frame.style.width = "100%";
     frame.style.height = "60vh";
 
@@ -429,9 +469,9 @@ function openPreview(resource) {
     download.textContent = "Abrir / Descargar";
 
 
-  // -------------------------------------
+  // =====================================
   // OTROS DOCUMENTOS
-  // -------------------------------------
+  // =====================================
 
   } else {
 
@@ -443,9 +483,11 @@ function openPreview(resource) {
     content.appendChild(message);
 
     download.textContent = "Abrir / Descargar";
+
   }
 
   modal.classList.remove("hidden");
+
 }
 
 
@@ -465,6 +507,7 @@ document.getElementById("previewModal").addEventListener("click", event => {
   if (event.target.id === "previewModal") {
 
     event.currentTarget.classList.add("hidden");
+
   }
 
 });
@@ -487,5 +530,6 @@ function formatSize(bytes) {
   }
 
   return (bytes / 1048576).toFixed(1) + " MB";
+
 }
 ```
