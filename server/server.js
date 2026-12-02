@@ -1,4 +1,3 @@
-```javascript
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
@@ -15,11 +14,7 @@ const {
   FRONTEND_ORIGIN
 } = process.env;
 
-if (
-  !CLOUDINARY_CLOUD_NAME ||
-  !CLOUDINARY_API_KEY ||
-  !CLOUDINARY_API_SECRET
-) {
+if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
   console.error("Faltan las credenciales de Cloudinary.");
   process.exit(1);
 }
@@ -35,14 +30,9 @@ app.use(helmet());
 
 app.use(cors({
   origin: (origin, callback) => {
-    if (
-      !origin ||
-      !FRONTEND_ORIGIN ||
-      origin === FRONTEND_ORIGIN
-    ) {
+    if (!origin || !FRONTEND_ORIGIN || origin === FRONTEND_ORIGIN) {
       return callback(null, true);
     }
-
     return callback(new Error("Origen no autorizado"));
   }
 }));
@@ -58,20 +48,15 @@ app.get("/api/health", (req, res) => {
 
 function decodeCursor(cursor) {
   if (!cursor) return {};
-
   try {
-    return JSON.parse(
-      Buffer.from(cursor, "base64url").toString("utf8")
-    );
+    return JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
   } catch {
     return {};
   }
 }
 
 function encodeCursor(data) {
-  return Buffer.from(
-    JSON.stringify(data)
-  ).toString("base64url");
+  return Buffer.from(JSON.stringify(data)).toString("base64url");
 }
 
 async function getResources(resourceType, cursor, limit) {
@@ -81,29 +66,11 @@ async function getResources(resourceType, cursor, limit) {
     max_results: limit
   };
 
-  if (cursor) {
-    options.next_cursor = cursor;
-  }
-
+  if (cursor) options.next_cursor = cursor;
   return cloudinary.api.resources(options);
 }
 
 function formatResource(item) {
-  const filename = item.public_id.split("/").pop();
-
-  const isHTML =
-    item.format === "html" ||
-    item.format === "htm" ||
-    /\.(html|htm)$/i.test(filename);
-
-  let previewUrl = item.secure_url;
-
-  // URL de visualización para archivos HTML.
-  if (isHTML && item.resource_type === "raw") {
-    previewUrl =
-      `https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME}/raw/upload/fl_attachment:false/${item.public_id}.${item.format}`;
-  }
-
   return {
     public_id: item.public_id,
     resource_type: item.resource_type,
@@ -111,57 +78,31 @@ function formatResource(item) {
     bytes: item.bytes,
     created_at: item.created_at,
     secure_url: item.secure_url,
-    preview_url: previewUrl,
-    is_html: isHTML,
     width: item.width,
     height: item.height,
     duration: item.duration,
-    filename
+    filename: item.public_id.split("/").pop()
   };
 }
 
 app.get("/api/resources", async (req, res) => {
   try {
     const category = req.query.category || "photos";
-
-    const limit = Math.min(
-      Math.max(parseInt(req.query.limit) || 50, 1),
-      100
-    );
-
+    const limit = Math.min(Math.max(parseInt(req.query.limit) || 50, 1), 100);
     const cursors = decodeCursor(req.query.cursor);
 
     let resources = [];
     let nextCursors = {};
 
     if (category === "photos") {
-
-      const result = await getResources(
-        "image",
-        cursors.image,
-        limit
-      );
-
-      resources = result.resources.filter(
-        item => item.format !== "pdf"
-      );
-
+      const result = await getResources("image", cursors.image, limit);
+      resources = result.resources.filter(item => item.format !== "pdf");
       nextCursors.image = result.next_cursor || null;
-
     } else if (category === "videos") {
-
-      const result = await getResources(
-        "video",
-        cursors.video,
-        limit
-      );
-
+      const result = await getResources("video", cursors.video, limit);
       resources = result.resources;
-
       nextCursors.video = result.next_cursor || null;
-
     } else if (category === "documents") {
-
       const [raw, images] = await Promise.all([
         getResources("raw", cursors.raw, limit),
         getResources("image", cursors.image, limit)
@@ -169,19 +110,13 @@ app.get("/api/resources", async (req, res) => {
 
       resources = [
         ...raw.resources,
-        ...images.resources.filter(
-          item => item.format === "pdf"
-        )
+        ...images.resources.filter(item => item.format === "pdf")
       ];
 
       nextCursors.raw = raw.next_cursor || null;
       nextCursors.image = images.next_cursor || null;
-
     } else {
-
-      return res.status(400).json({
-        error: "Categoría no válida"
-      });
+      return res.status(400).json({ error: "Categoría no válida" });
     }
 
     resources.sort((a, b) =>
@@ -192,15 +127,10 @@ app.get("/api/resources", async (req, res) => {
 
     res.json({
       resources: resources.map(formatResource),
-      nextCursor: hasMore
-        ? encodeCursor(nextCursors)
-        : null
+      nextCursor: hasMore ? encodeCursor(nextCursors) : null
     });
-
   } catch (error) {
-
     console.error("Cloudinary:", error.message);
-
     res.status(500).json({
       error: "No se pudieron cargar los archivos de Cloudinary."
     });
@@ -208,8 +138,5 @@ app.get("/api/resources", async (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(
-    "Servidor iniciado en el puerto " + PORT
-  );
+  console.log("Servidor iniciado en el puerto " + PORT);
 });
-```
